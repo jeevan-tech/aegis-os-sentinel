@@ -1,0 +1,76 @@
+substitutions:
+  _REGION: us-central1
+  _REPO: aegis-os-sentinel
+  _API_SERVICE: aegis-sentinel-api
+  _WEB_SERVICE: aegis-sentinel-web
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # 1. Build and push FastAPI backend image
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/api:${SHORT_SHA}
+      - ./services/api
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/api:${SHORT_SHA}
+
+  # 2. Deploy FastAPI backend to Cloud Run (scale-to-zero)
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_API_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/api:${SHORT_SHA}
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --min-instances=0
+      - --max-instances=5
+      - --memory=512Mi
+      - --set-env-vars=ENVIRONMENT=production,CORS_ORIGINS=*
+
+  # 3. Resolve API URL and build Next.js frontend
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        API_URL=$(gcloud run services describe ${_API_SERVICE} --region=${_REGION} --format='value(status.url)')
+        echo "$API_URL" > /workspace/api_url.txt
+
+  - name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    args:
+      - -c
+      - |
+        API_URL=$(cat /workspace/api_url.txt)
+        docker build --build-arg NEXT_PUBLIC_API_URL="${API_URL}" \
+          -t ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/web:${SHORT_SHA} ./apps/web
+
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/web:${SHORT_SHA}
+
+  # 4. Deploy Next.js frontend to Cloud Run (scale-to-zero)
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_WEB_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/web:${SHORT_SHA}
+      - --region=${_REGION}
+      - --platform=managed
+      - --allow-unauthenticated
+      - --min-instances=0
+      - --max-instances=5
+      - --memory=512Mi
