@@ -1,6 +1,32 @@
-# 🛡️ AegisOS™ Sentinel
+# Aegis Treasury
 
-**Vendor-Agnostic 3D Enterprise Reliability, Deep-Layer SQL Debugging, and Meta-AI Governance Platform.**
+**Live treasury, lockbox, reconciliation and fraud controls for community-association management companies and their partner banks. Every cent explained.**
+
+## The web app (`apps/web`)
+
+Seven views over one live model of an association banking portfolio:
+
+| View | What it answers |
+| --- | --- |
+| Command | Where is every dollar right now? 3D Treasury World: bank vaults, associations and real in-flight payments flowing to the ledger core |
+| Cash & insurance | How much sits above the $250K insurance limit, and one-click reciprocal sweeps (3D Exposure City) |
+| Payments & lockbox | Homeowner payments from arrival → captured → matched → posted |
+| Reconciliation | The zero-leak invariant per association, exception queue with recommended fixes, deep trace for unexplained variance |
+| Bank partners | API/BAI2 health, latency, file SLAs, circuit-breaker failover |
+| Fraud & controls | Vendor bank changes, positive pay, dual approval, velocity anomalies |
+| Audit vault | SHA-256 hash-chained record, verified in the browser, with a tamper demo |
+
+**The invariant.** For every association, in integer cents:
+`bank balance − GL cash − captured-not-posted − held in open exceptions = 0`.
+Any non-zero value is surfaced instantly as an unexplained variance.
+
+**Never blank.** The treasury engine (`src/engine`) runs in the browser, so the UI never shows "reconnecting" — it does not depend on the API being up. Press ⌘K for the command palette.
+
+All banks, communities and figures are fictional and simulated.
+
+---
+
+### Legacy: AegisOS Sentinel API & original console
 
 ## Architecture
 - **Frontend (`apps/web`)**: Next.js 15, React 19, Tailwind CSS, Zustand, Three.js / React Three Fiber (`SpatialTopology3D`) with an Obsidian Glassmorphic 5-tab Command Center and real-time Server-Sent Events (SSE).
